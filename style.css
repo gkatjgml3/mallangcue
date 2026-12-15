@@ -36,6 +36,9 @@ h1, h2, p { margin: 0; }
 .login-form label { font-size: 15px; font-weight: 750; }
 .login-form input { width: 100%; min-height: 47px; padding: 10px 12px; border: 1px solid #bdcdb6; border-radius: 11px; color: inherit; background: #fff; }
 .login-form button { margin-top: 3px; }
+.auth-switch { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 9px; font-size: 14px; color: var(--muted); }
+.auth-message { color: #922f28; font-size: 14px; line-height: 1.5; }
+.login-form #confirm-password-field label { display: block; margin-bottom: 8px; }
 .workspace-header, .panel-heading, .slide-nav { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .workspace-header { margin: 4px 0 17px; }
 .workspace-header .brand { margin: 0; }

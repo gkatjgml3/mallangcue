@@ -28,11 +28,22 @@
           </div>
         </div>
         <form id="login-form" class="login-form">
-          <h2>로그인</h2>
+          <h2 id="auth-title">로그인</h2>
           <label for="profile-name">닉네임</label>
-          <input id="profile-name" maxlength="24" placeholder="발표를 준비할 닉네임" autocomplete="nickname" required>
-          <button class="button primary full" type="submit">시작하기</button>
-          <p class="hint">이 브라우저에서 닉네임으로 자료를 구분해요.</p>
+          <input id="profile-name" maxlength="24" placeholder="닉네임을 입력해 주세요" autocomplete="username" required>
+          <label for="profile-password">비밀번호</label>
+          <input id="profile-password" type="password" maxlength="128" placeholder="비밀번호를 입력해 주세요" autocomplete="current-password" required>
+          <div id="confirm-password-field" hidden>
+            <label for="confirm-password">비밀번호 확인</label>
+            <input id="confirm-password" type="password" maxlength="128" autocomplete="new-password">
+          </div>
+          <p id="auth-message" class="auth-message" role="status" hidden></p>
+          <button id="auth-submit" class="button primary full" type="submit">로그인</button>
+          <div class="auth-switch">
+            <span id="auth-prompt">처음 오셨나요?</span>
+            <button id="auth-toggle" class="button outline" type="button">회원가입</button>
+          </div>
+          <p class="hint">계정과 큐카드는 이 브라우저에 저장돼요.</p>
         </form>
       </section>
 
@@ -83,11 +94,10 @@
         <ol id="card-list" class="card-list"></ol>
         <div id="empty" class="empty" hidden>
           <p>발표할 첫 큐카드를 등록해 보세요.</p>
-          <button id="load-example" class="button outline" type="button">예시 카드 불러오기</button>
         </div>
         <p id="storage-warning" class="notice" hidden role="status">이 브라우저에서 카드를 저장할 수 없어요. 페이지를 닫으면 내용이 사라질 수 있어요.</p>
         <div class="prepare-footer">
-          <button id="start" class="button primary full" type="button">발표 시작</button>
+          <button id="start" class="button primary full" type="button" disabled>발표 시작</button>
         </div>
       </section>
 

@@ -1,13 +1,9 @@
 "use strict";
 
-const storageKey = "mallangcue.cards.v1";
-const sessionKey = "mallangcue.profile.v1";
+const legacySessionKey = "mallangcue.profile.v1";
+const sessionKey = "mallangcue.session.v2";
 const profilePrefix = "mallangcue.workspace.v1:";
-const exampleCards = [
-  { title: "발표 소개", keywords: "말랑큐\n발표할 때 보는 키워드 카드" },
-  { title: "문제 상황", keywords: "원고가 길어지면 읽게 됨\n발표 중에 순서를 놓침" },
-  { title: "해결 아이디어", keywords: "준비할 때 순서 정하기\n발표할 때 한 장씩 보기\n현재 순서와 시간 확인" },
-];
+const accountPrefix = "mallangcue.account.v1:";
 const byId = (id) => document.getElementById(id);
 const list = byId("card-list");
 const editor = byId("editor");
@@ -15,8 +11,15 @@ const titleInput = byId("title-input");
 const keywordsInput = byId("keywords-input");
 const announce = byId("announce");
 const warning = byId("storage-warning");
+const nameInput = byId("profile-name");
+const passwordInput = byId("profile-password");
+const passwordConfirmation = byId("confirm-password");
+const authSubmit = byId("auth-submit");
+const authToggle = byId("auth-toggle");
+const authMessage = byId("auth-message");
 
 let profileName = "";
+let signingUp = false;
 let cards = [];
 let deck = null;
 let slideIndex = 0;
@@ -36,18 +39,8 @@ function openWorkspace(name) {
   warning.hidden = true;
   try {
     const workspace = JSON.parse(localStorage.getItem(profilePrefix + name));
-    if (workspace) {
-      cards = workspace.cards ?? [];
-      deck = workspace.deck ?? null;
-    } else {
-      const legacy = JSON.parse(localStorage.getItem(storageKey));
-      if (Array.isArray(legacy)) {
-        localStorage.setItem(profilePrefix + name, JSON.stringify({ cards: legacy, deck: null }));
-        localStorage.removeItem(storageKey);
-        cards = legacy;
-      }
-    }
-    localStorage.setItem(sessionKey, name);
+    cards = workspace?.cards ?? [];
+    deck = workspace?.deck ?? null;
   } catch {
     warning.hidden = false;
   }
@@ -71,23 +64,90 @@ function saveCards() {
   renderList();
 }
 
-byId("login-form").addEventListener("submit", (event) => {
+function showAuthMessage(message = "") {
+  authMessage.textContent = message;
+  authMessage.hidden = !message;
+}
+
+function showAuthMode(register) {
+  signingUp = register;
+  const title = register ? "회원가입" : "로그인";
+  byId("auth-title").textContent = title;
+  byId("auth-prompt").textContent = register ? "이미 계정이 있나요?" : "처음 오셨나요?";
+  authSubmit.textContent = title;
+  authToggle.textContent = register ? "로그인" : "회원가입";
+  passwordInput.autocomplete = register ? "new-password" : "current-password";
+  passwordInput.placeholder = register ? "8자 이상 입력해 주세요" : "비밀번호를 입력해 주세요";
+  passwordInput.value = "";
+  passwordConfirmation.value = "";
+  passwordConfirmation.required = register;
+  byId("confirm-password-field").hidden = !register;
+  showAuthMessage();
+}
+
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: Uint8Array.from(salt), iterations: 600000, hash: "SHA-256" },
+    key, 256,
+  );
+  return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+authToggle.addEventListener("click", () => {
+  showAuthMode(!signingUp);
+  nameInput.focus();
+});
+
+byId("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const input = byId("profile-name");
-  const name = input.value.trim();
-  if (!name) {
-    input.setCustomValidity("닉네임을 입력해 주세요.");
-    input.reportValidity();
+  if (authSubmit.disabled) return;
+  const name = nameInput.value.trim();
+  const password = passwordInput.value;
+  if (!name) return showAuthMessage("닉네임을 입력해 주세요.");
+  if (signingUp && password.length < 8) return showAuthMessage("비밀번호를 8자 이상 입력해 주세요.");
+  if (signingUp && password !== passwordConfirmation.value) return showAuthMessage("비밀번호 확인이 일치하지 않아요.");
+  if (!globalThis.crypto?.subtle) {
+    showAuthMessage("이 화면에서는 계정을 사용할 수 없어요. 로컬 미리보기나 HTTPS에서 열어 주세요.");
     return;
   }
-  openWorkspace(name);
-  byId("prepare-title").focus();
+  showAuthMessage();
+  authSubmit.disabled = true;
+  authToggle.disabled = true;
+  try {
+    const accountKey = accountPrefix + name;
+    const account = JSON.parse(localStorage.getItem(accountKey));
+    if (signingUp) {
+      if (account) return showAuthMessage("이미 가입한 닉네임이에요. 로그인해 주세요.");
+      const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+      const hash = await passwordHash(password, salt);
+      if (localStorage.getItem(accountKey)) return showAuthMessage("이미 가입한 닉네임이에요. 로그인해 주세요.");
+      localStorage.setItem(accountKey, JSON.stringify({ salt, hash }));
+    } else {
+      if (!account) return showAuthMessage("가입된 닉네임이 아니에요. 먼저 회원가입해 주세요.");
+      if (await passwordHash(password, account.salt) !== account.hash) {
+        return showAuthMessage("비밀번호가 맞지 않아요.");
+      }
+    }
+    sessionStorage.setItem(sessionKey, name);
+    openWorkspace(name);
+    passwordInput.value = "";
+    passwordConfirmation.value = "";
+    byId("prepare-title").focus();
+  } catch {
+    showAuthMessage("계정을 저장하거나 열 수 없어요. 브라우저 저장 설정을 확인해 주세요.");
+  } finally {
+    authSubmit.disabled = false;
+    authToggle.disabled = false;
+  }
 });
-byId("profile-name").addEventListener("input", (event) => event.target.setCustomValidity(""));
+byId("login-form").addEventListener("input", () => showAuthMessage());
 byId("logout").addEventListener("click", () => {
   importRequest++;
   try {
-    localStorage.removeItem(sessionKey);
+    sessionStorage.removeItem(sessionKey);
   } catch {
     // The current workspace can still be closed when browser storage is disabled.
   }
@@ -96,8 +156,9 @@ byId("logout").addEventListener("click", () => {
   deck = null;
   byId("prepare").hidden = true;
   byId("login").hidden = false;
-  byId("profile-name").value = "";
-  byId("profile-name").focus();
+  showAuthMode(false);
+  nameInput.value = "";
+  nameInput.focus();
 });
 
 function renderSlides() {
@@ -233,12 +294,6 @@ byId("add-slide-card").addEventListener("click", (event) => {
     text: slide.text,
   });
 });
-byId("load-example").addEventListener("click", () => {
-  cards = exampleCards.slice();
-  saveCards();
-  byId("add-card").focus();
-  announce.textContent = "예시 카드 3장을 불러왔어요.";
-});
 byId("close-editor").addEventListener("click", () => editor.close());
 editor.addEventListener("close", () => {
   if (editorTrigger?.isConnected) editorTrigger.focus();
@@ -346,8 +401,19 @@ document.addEventListener("keydown", (event) => {
 });
 
 try {
-  const name = localStorage.getItem(sessionKey);
-  if (name) openWorkspace(name);
+  const name = sessionStorage.getItem(sessionKey);
+  if (name && localStorage.getItem(accountPrefix + name)) {
+    openWorkspace(name);
+  } else {
+    const previousName = localStorage.getItem(legacySessionKey);
+    if (previousName) {
+      nameInput.value = previousName;
+      if (!localStorage.getItem(accountPrefix + previousName)) {
+        showAuthMode(true);
+        showAuthMessage("같은 닉네임으로 가입하면 기존에 저장한 카드를 이어서 쓸 수 있어요.");
+      }
+    }
+  }
 } catch {
   // The start screen remains usable without persistent storage.
 }
