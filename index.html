@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f7faf2">
+    <meta name="description" content="발표할 내용을 키워드 카드로 준비하고 한 장씩 보며 발표하는 말랑큐.">
+    <title>말랑큐</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main class="app">
+      <section id="prepare" aria-labelledby="prepare-title">
+        <header class="brand"><span class="brand-mark" aria-hidden="true"></span>말랑큐</header>
+
+        <div class="hero">
+          <div>
+            <h1 id="prepare-title">발표 준비</h1>
+            <p>말할 키워드를 카드 한 장씩<br>정리해 보세요.</p>
+          </div>
+          <div class="mascot" aria-hidden="true">
+            <span class="mascot-shadow"></span>
+            <span class="mascot-foot left"></span><span class="mascot-foot right"></span>
+            <span class="mascot-paper"><i class="fold"></i><i class="eye left"></i><i class="eye right"></i><i class="smile"></i><i class="cheek left"></i><i class="cheek right"></i></span>
+            <span class="spark">✦</span>
+          </div>
+        </div>
+
+        <div class="list-heading">
+          <h2 id="card-count">큐카드 0장</h2>
+          <button id="add-card" class="button outline" type="button">＋ 카드 추가</button>
+        </div>
+        <ol id="card-list" class="card-list"></ol>
+        <div id="empty" class="empty" hidden>
+          <p>아직 큐카드가 없어요.</p>
+          <button id="load-example" class="button outline" type="button">예시 카드 불러오기</button>
+        </div>
+        <p id="storage-warning" class="notice" hidden role="status">이 브라우저에서 카드를 저장할 수 없어요. 페이지를 닫으면 내용이 사라질 수 있어요.</p>
+        <div class="prepare-footer">
+          <button id="start" class="button primary full" type="button">발표 시작</button>
+        </div>
+      </section>
+
+      <section id="present" class="present" aria-labelledby="present-title" hidden>
+        <header class="present-header">
+          <h1 id="present-title" tabindex="-1">발표 모드</h1>
+          <button id="exit" class="button outline" type="button">종료</button>
+        </header>
+        <div class="progress-row">
+          <progress id="progress" aria-label="발표 카드 진행 순서" max="1" value="1"></progress>
+          <span id="position"></span>
+        </div>
+        <div class="cue-stack">
+          <article class="cue" aria-live="polite" aria-atomic="true">
+            <p id="cue-number" class="number"></p>
+            <h2 id="cue-title"></h2>
+            <p id="cue-keywords"></p>
+          </article>
+        </div>
+        <div class="present-footer">
+          <p class="timer">발표 시간 <time id="timer">0:00</time></p>
+          <div class="navigation">
+            <button id="previous" class="button outline" type="button">이전</button>
+            <button id="next" class="button primary" type="button">다음</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+      <form id="card-form">
+        <header class="editor-heading">
+          <h2 id="editor-title">카드 추가</h2>
+          <button id="close-editor" class="button icon" type="button" aria-label="닫기">×</button>
+        </header>
+        <label for="title-input">카드 제목</label>
+        <input id="title-input" name="title" required maxlength="45" placeholder="예: 문제 상황" autofocus>
+        <label for="keywords-input">발표 키워드</label>
+        <textarea id="keywords-input" name="keywords" rows="4" maxlength="400" placeholder="키워드는 한 줄에 하나씩 적어 보세요."></textarea>
+        <div class="editor-actions">
+          <button id="delete-card" class="button danger" type="button" hidden>삭제</button>
+          <button class="button primary" type="submit">저장</button>
+        </div>
+        <div id="confirm-delete" class="delete-confirm" hidden>
+          <p>이 카드를 삭제할까요?</p>
+          <button id="cancel-delete" class="button outline" type="button">취소</button>
+          <button id="accept-delete" class="button danger" type="button">삭제하기</button>
+        </div>
+      </form>
+    </dialog>
+    <p id="announce" class="visually-hidden" role="status"></p>
+  </body>
+</html>
