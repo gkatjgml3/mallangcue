@@ -7,17 +7,44 @@
     <meta name="description" content="발표할 내용을 키워드 카드로 준비하고 한 장씩 보며 발표하는 말랑큐.">
     <title>말랑큐</title>
     <link rel="stylesheet" href="./style.css">
+    <script src="./vendor/fflate-0.8.2.js" defer></script>
+    <script src="./pptx.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
     <main class="app">
-      <section id="prepare" aria-labelledby="prepare-title">
+      <section id="login" class="login" aria-labelledby="login-title">
         <header class="brand"><span class="brand-mark" aria-hidden="true"></span>말랑큐</header>
+        <div class="hero login-hero">
+          <div>
+            <h1 id="login-title">내 발표 준비하기</h1>
+            <p>내 PPT를 보면서<br>말할 키워드를 정리해요.</p>
+          </div>
+          <div class="mascot" aria-hidden="true">
+            <span class="mascot-shadow"></span>
+            <span class="mascot-foot left"></span><span class="mascot-foot right"></span>
+            <span class="mascot-paper"><i class="fold"></i><i class="eye left"></i><i class="eye right"></i><i class="smile"></i><i class="cheek left"></i><i class="cheek right"></i></span>
+            <span class="spark">✦</span>
+          </div>
+        </div>
+        <form id="login-form" class="login-form">
+          <h2>로그인</h2>
+          <label for="profile-name">닉네임</label>
+          <input id="profile-name" maxlength="24" placeholder="발표를 준비할 닉네임" autocomplete="nickname" required>
+          <button class="button primary full" type="submit">시작하기</button>
+          <p class="hint">이 브라우저에서 닉네임으로 자료를 구분해요.</p>
+        </form>
+      </section>
 
+      <section id="prepare" aria-labelledby="prepare-title" hidden>
+        <header class="workspace-header">
+          <p class="brand"><span class="brand-mark" aria-hidden="true"></span>말랑큐</p>
+          <button id="logout" class="button outline" type="button">로그아웃</button>
+        </header>
         <div class="hero">
           <div>
-            <h1 id="prepare-title">발표 준비</h1>
-            <p>말할 키워드를 카드 한 장씩<br>정리해 보세요.</p>
+            <h1 id="prepare-title" tabindex="-1">발표 준비</h1>
+            <p id="profile-greeting"></p>
           </div>
           <div class="mascot" aria-hidden="true">
             <span class="mascot-shadow"></span>
@@ -27,13 +54,35 @@
           </div>
         </div>
 
+        <section class="materials" aria-labelledby="materials-title">
+          <header class="panel-heading">
+            <h2 id="materials-title">내 발표 자료</h2>
+            <button id="choose-ppt" class="button outline" type="button">PPT 불러오기</button>
+            <input id="ppt-file" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+          </header>
+          <p id="material-status" class="hint" role="status">PPTX를 불러오면 슬라이드의 글자를 볼 수 있어요.</p>
+          <div id="slide-browser" class="slide-browser" hidden>
+            <p id="deck-name" class="deck-name"></p>
+            <div class="slide-nav">
+              <button id="slide-prev" class="button outline" type="button">이전</button>
+              <span id="slide-position" role="status"></span>
+              <button id="slide-next" class="button outline" type="button">다음</button>
+            </div>
+            <div class="slide-copy">
+              <h3 id="slide-title"></h3>
+              <p id="slide-text"></p>
+            </div>
+            <button id="add-slide-card" class="button primary full" type="button">이 슬라이드로 카드 등록</button>
+          </div>
+        </section>
+
         <div class="list-heading">
           <h2 id="card-count">큐카드 0장</h2>
-          <button id="add-card" class="button outline" type="button">＋ 카드 추가</button>
+          <button id="add-card" class="button outline" type="button">＋ 카드 등록</button>
         </div>
         <ol id="card-list" class="card-list"></ol>
         <div id="empty" class="empty" hidden>
-          <p>아직 큐카드가 없어요.</p>
+          <p>발표할 첫 큐카드를 등록해 보세요.</p>
           <button id="load-example" class="button outline" type="button">예시 카드 불러오기</button>
         </div>
         <p id="storage-warning" class="notice" hidden role="status">이 브라우저에서 카드를 저장할 수 없어요. 페이지를 닫으면 내용이 사라질 수 있어요.</p>
@@ -54,8 +103,13 @@
         <div class="cue-stack">
           <article class="cue" aria-live="polite" aria-atomic="true">
             <p id="cue-number" class="number"></p>
+            <p id="cue-slide" class="hint" hidden></p>
             <h2 id="cue-title"></h2>
             <p id="cue-keywords"></p>
+            <details id="cue-source" class="source-details" hidden>
+              <summary>연결한 슬라이드 글 보기</summary>
+              <p id="cue-source-text" class="source-copy"></p>
+            </details>
           </article>
         </div>
         <div class="present-footer">
@@ -71,9 +125,13 @@
     <dialog id="editor" aria-labelledby="editor-title">
       <form id="card-form">
         <header class="editor-heading">
-          <h2 id="editor-title">카드 추가</h2>
+          <h2 id="editor-title">카드 등록</h2>
           <button id="close-editor" class="button icon" type="button" aria-label="닫기">×</button>
         </header>
+        <details id="editor-source" class="source-details" hidden>
+          <summary id="editor-source-name"></summary>
+          <p id="editor-source-text" class="source-copy"></p>
+        </details>
         <label for="title-input">카드 제목</label>
         <input id="title-input" name="title" required maxlength="45" placeholder="예: 문제 상황" autofocus>
         <label for="keywords-input">발표 키워드</label>

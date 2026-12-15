@@ -1,6 +1,8 @@
 "use strict";
 
 const storageKey = "mallangcue.cards.v1";
+const sessionKey = "mallangcue.profile.v1";
+const profilePrefix = "mallangcue.workspace.v1:";
 const exampleCards = [
   { title: "발표 소개", keywords: "말랑큐\n발표할 때 보는 키워드 카드" },
   { title: "문제 상황", keywords: "원고가 길어지면 읽게 됨\n발표 중에 순서를 놓침" },
@@ -14,35 +16,139 @@ const keywordsInput = byId("keywords-input");
 const announce = byId("announce");
 const warning = byId("storage-warning");
 
-let cards = readCards();
+let profileName = "";
+let cards = [];
+let deck = null;
+let slideIndex = 0;
+let importRequest = 0;
 let editingIndex = null;
+let editingSource = null;
 let editorTrigger = null;
 let currentIndex = 0;
 let timerId;
 let startedAt;
 
-function readCards() {
+function openWorkspace(name) {
+  profileName = name;
+  cards = [];
+  deck = null;
+  slideIndex = 0;
+  warning.hidden = true;
   try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved === null) return exampleCards.slice();
-    const parsed = JSON.parse(saved);
-    if (Array.isArray(parsed) && parsed.every(
-      (card) => typeof card?.title === "string" && typeof card.keywords === "string",
-    )) return parsed;
+    const workspace = JSON.parse(localStorage.getItem(profilePrefix + name));
+    if (workspace) {
+      cards = workspace.cards ?? [];
+      deck = workspace.deck ?? null;
+    } else {
+      const legacy = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(legacy)) {
+        localStorage.setItem(profilePrefix + name, JSON.stringify({ cards: legacy, deck: null }));
+        localStorage.removeItem(storageKey);
+        cards = legacy;
+      }
+    }
+    localStorage.setItem(sessionKey, name);
   } catch {
     warning.hidden = false;
   }
-  return exampleCards.slice();
+  byId("login").hidden = true;
+  byId("prepare").hidden = false;
+  byId("profile-greeting").textContent = `${name}님의 발표 공간이에요.`;
+  byId("material-status").textContent = deck
+    ? "슬라이드를 고르고 발표 키워드를 직접 적어 보세요."
+    : "PPTX를 불러오면 슬라이드의 글자를 볼 수 있어요.";
+  renderSlides();
+  renderList();
 }
 
 function saveCards() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(cards));
+    localStorage.setItem(profilePrefix + profileName, JSON.stringify({ cards, deck }));
     warning.hidden = true;
   } catch {
     warning.hidden = false;
   }
   renderList();
+}
+
+byId("login-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = byId("profile-name");
+  const name = input.value.trim();
+  if (!name) {
+    input.setCustomValidity("닉네임을 입력해 주세요.");
+    input.reportValidity();
+    return;
+  }
+  openWorkspace(name);
+  byId("prepare-title").focus();
+});
+byId("profile-name").addEventListener("input", (event) => event.target.setCustomValidity(""));
+byId("logout").addEventListener("click", () => {
+  importRequest++;
+  try {
+    localStorage.removeItem(sessionKey);
+  } catch {
+    // The current workspace can still be closed when browser storage is disabled.
+  }
+  profileName = "";
+  cards = [];
+  deck = null;
+  byId("prepare").hidden = true;
+  byId("login").hidden = false;
+  byId("profile-name").value = "";
+  byId("profile-name").focus();
+});
+
+function renderSlides() {
+  byId("slide-browser").hidden = !deck;
+  if (!deck) return;
+  const slide = deck.slides[slideIndex];
+  byId("deck-name").textContent = deck.name;
+  byId("slide-position").textContent = `${slideIndex + 1} / ${deck.slides.length}`;
+  byId("slide-title").textContent = slide.title;
+  byId("slide-text").textContent = slide.text ||
+    (slide.title === `슬라이드 ${slideIndex + 1}` ? "이 슬라이드에서 읽을 수 있는 글자가 없어요." : "");
+  byId("slide-prev").disabled = slideIndex === 0;
+  byId("slide-next").disabled = slideIndex === deck.slides.length - 1;
+}
+
+const pptFile = byId("ppt-file");
+byId("choose-ppt").addEventListener("click", () => pptFile.click());
+pptFile.addEventListener("change", async () => {
+  const file = pptFile.files[0];
+  pptFile.value = "";
+  if (!file) return;
+  const request = ++importRequest;
+  const status = byId("material-status");
+  status.textContent = "PPT를 읽고 있어요…";
+  try {
+    const slides = await readPresentation(file);
+    if (request !== importRequest) return;
+    deck = { name: file.name, slides };
+    slideIndex = 0;
+    saveCards();
+    renderSlides();
+    status.textContent = `${slides.length}장 불러왔어요. 슬라이드를 골라 큐카드를 등록해 보세요.`;
+  } catch (error) {
+    if (request === importRequest) status.textContent = error.message;
+  }
+});
+byId("slide-prev").addEventListener("click", () => {
+  if (slideIndex > 0) slideIndex--;
+  renderSlides();
+});
+byId("slide-next").addEventListener("click", () => {
+  if (deck && slideIndex + 1 < deck.slides.length) slideIndex++;
+  renderSlides();
+});
+
+function sourceLabel(source) {
+  return `${source.deckName} · 슬라이드 ${source.number}`;
+}
+
+function sourceText(source) {
+  return [source.title, source.text].filter(Boolean).join("\n");
 }
 
 function element(tag, className, content) {
@@ -86,7 +192,8 @@ function renderList() {
     const copy = element("span", "card-copy");
     copy.append(element("strong", "", card.title));
     const firstKeyword = card.keywords.split("\n").find((line) => line.trim());
-    if (firstKeyword) copy.append(element("small", "", firstKeyword));
+    if (card.source) copy.append(element("small", "", sourceLabel(card.source)));
+    else if (firstKeyword) copy.append(element("small", "", firstKeyword));
     open.append(element("span", "number", numberLabel(index)), copy);
     open.addEventListener("click", () => openEditor(index, open));
     const rank = element("div", "card-rank");
@@ -96,20 +203,36 @@ function renderList() {
   }));
 }
 
-function openEditor(index, trigger) {
+function openEditor(index, trigger, source = null) {
   const card = cards[index];
   editingIndex = index;
+  editingSource = card?.source ?? source;
   editorTrigger = trigger;
-  byId("editor-title").textContent = card ? "카드 수정" : "카드 추가";
+  byId("editor-title").textContent = card ? "카드 수정" : "카드 등록";
   byId("delete-card").hidden = !card;
   byId("confirm-delete").hidden = true;
-  titleInput.value = card?.title ?? "";
+  titleInput.value = card?.title ?? editingSource?.title.slice(0, 45) ?? "";
   titleInput.setCustomValidity("");
   keywordsInput.value = card?.keywords ?? "";
+  const sourcePreview = byId("editor-source");
+  sourcePreview.hidden = !editingSource;
+  sourcePreview.open = Boolean(editingSource);
+  byId("editor-source-name").textContent = editingSource ? sourceLabel(editingSource) : "";
+  byId("editor-source-text").textContent = editingSource ? sourceText(editingSource) : "";
   editor.showModal();
 }
 
 byId("add-card").addEventListener("click", (event) => openEditor(null, event.currentTarget));
+byId("add-slide-card").addEventListener("click", (event) => {
+  if (!deck) return;
+  const slide = deck.slides[slideIndex];
+  openEditor(null, event.currentTarget, {
+    deckName: deck.name,
+    number: slideIndex + 1,
+    title: slide.title,
+    text: slide.text,
+  });
+});
 byId("load-example").addEventListener("click", () => {
   cards = exampleCards.slice();
   saveCards();
@@ -134,6 +257,7 @@ byId("card-form").addEventListener("submit", (event) => {
     return;
   }
   const card = { title, keywords: keywordsInput.value.trim() };
+  if (editingSource) card.source = editingSource;
   if (editingIndex === null) cards.push(card);
   else cards[editingIndex] = card;
   saveCards();
@@ -161,6 +285,11 @@ function renderCue() {
   byId("cue-number").textContent = numberLabel(currentIndex);
   byId("cue-title").textContent = card.title;
   byId("cue-keywords").textContent = card.keywords;
+  byId("cue-slide").hidden = !card.source;
+  byId("cue-slide").textContent = card.source ? `PPT · 슬라이드 ${card.source.number}` : "";
+  byId("cue-source").hidden = !card.source;
+  byId("cue-source").open = false;
+  byId("cue-source-text").textContent = card.source ? sourceText(card.source) : "";
   byId("position").textContent = `${currentIndex + 1} / ${cards.length}`;
   byId("progress").max = cards.length;
   byId("progress").value = currentIndex + 1;
@@ -216,4 +345,9 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-renderList();
+try {
+  const name = localStorage.getItem(sessionKey);
+  if (name) openWorkspace(name);
+} catch {
+  // The start screen remains usable without persistent storage.
+}
