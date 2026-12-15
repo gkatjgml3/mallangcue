@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#f7faf2">
-    <meta name="description" content="발표할 내용을 키워드 카드로 준비하고 한 장씩 보며 발표하는 말랑큐.">
+    <meta name="description" content="내 PPT를 보며 말할 내용을 큐카드에 직접 정리하고, 발표 중 한 장씩 참고하는 말랑큐.">
     <title>말랑큐</title>
     <link rel="stylesheet" href="./style.css">
     <script src="./vendor/fflate-0.8.2.js" defer></script>
@@ -18,7 +18,7 @@
         <div class="hero login-hero">
           <div>
             <h1 id="login-title">내 발표 준비하기</h1>
-            <p>내 PPT를 보면서<br>말할 키워드를 정리해요.</p>
+            <p>내 PPT를 보면서<br>말할 내용만 적어 둬요.</p>
           </div>
           <div class="mascot" aria-hidden="true">
             <span class="mascot-shadow"></span>
@@ -71,7 +71,7 @@
             <button id="choose-ppt" class="button outline" type="button">PPT 불러오기</button>
             <input id="ppt-file" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
           </header>
-          <p id="material-status" class="hint" role="status">PPTX를 불러오면 슬라이드의 글자를 볼 수 있어요.</p>
+          <p id="material-status" class="hint" role="status">내 PPTX를 불러오고, 말할 내용을 큐카드에 직접 적어요.</p>
           <div id="slide-browser" class="slide-browser" hidden>
             <p id="deck-name" class="deck-name"></p>
             <div class="slide-nav">
@@ -83,7 +83,7 @@
               <h3 id="slide-title"></h3>
               <p id="slide-text"></p>
             </div>
-            <button id="add-slide-card" class="button primary full" type="button">이 슬라이드로 카드 등록</button>
+            <button id="add-slide-card" class="button primary full" type="button">이 슬라이드 발표 메모 쓰기</button>
           </div>
         </section>
 
@@ -113,13 +113,8 @@
         <div class="cue-stack">
           <article class="cue" aria-live="polite" aria-atomic="true">
             <p id="cue-number" class="number"></p>
-            <p id="cue-slide" class="hint" hidden></p>
             <h2 id="cue-title"></h2>
             <p id="cue-keywords"></p>
-            <details id="cue-source" class="source-details" hidden>
-              <summary>연결한 슬라이드 글 보기</summary>
-              <p id="cue-source-text" class="source-copy"></p>
-            </details>
           </article>
         </div>
         <div class="present-footer">
@@ -145,8 +140,8 @@
           </details>
           <label for="title-input">카드 제목</label>
           <input id="title-input" name="title" required maxlength="45" placeholder="예: 문제 상황">
-          <label for="keywords-input">발표 키워드</label>
-          <textarea id="keywords-input" name="keywords" rows="4" maxlength="400" placeholder="키워드는 한 줄에 하나씩 적어 보세요."></textarea>
+          <label for="keywords-input">말할 내용</label>
+          <textarea id="keywords-input" name="keywords" rows="4" maxlength="400" placeholder="발표할 때 떠올릴 키워드나 짧은 문장을 적어 보세요."></textarea>
           <div id="confirm-delete" class="delete-confirm" hidden>
             <p>이 카드를 삭제할까요?</p>
             <button id="cancel-delete" class="button outline" type="button">취소</button>

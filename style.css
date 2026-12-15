@@ -82,7 +82,6 @@ h1, h2, p { margin: 0; }
 .source-details { margin: 8px 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; }
 .source-details summary { cursor: pointer; font-weight: 750; overflow-wrap: anywhere; }
 .source-copy { margin-top: 8px; max-height: 135px; line-height: 1.5; white-space: pre-wrap; }
-#cue-slide { margin-bottom: 5px; }
 .list-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 23px 0 12px; }
 .list-heading h2, .editor-heading h2 { font-size: 20px; letter-spacing: -.045em; }
 .button { min-height: 44px; padding: 7px 15px; border-radius: 13px; border: 1px solid transparent; font-weight: 750; color: inherit; }

@@ -48,8 +48,8 @@ function openWorkspace(name) {
   byId("prepare").hidden = false;
   byId("profile-greeting").textContent = `${name}님의 발표 공간이에요.`;
   byId("material-status").textContent = deck
-    ? "슬라이드를 고르고 발표 키워드를 직접 적어 보세요."
-    : "PPTX를 불러오면 슬라이드의 글자를 볼 수 있어요.";
+    ? "슬라이드를 보며 말할 내용을 짧게 적어 보세요."
+    : "내 PPTX를 불러오고, 말할 내용을 큐카드에 직접 적어요.";
   renderSlides();
   renderList();
 }
@@ -190,7 +190,7 @@ pptFile.addEventListener("change", async () => {
     slideIndex = 0;
     saveCards();
     renderSlides();
-    status.textContent = `${slides.length}장 불러왔어요. 슬라이드를 골라 큐카드를 등록해 보세요.`;
+    status.textContent = `${slides.length}장 불러왔어요. 슬라이드를 보며 말할 내용을 적어 보세요.`;
   } catch (error) {
     if (request === importRequest) status.textContent = error.message;
   }
@@ -253,8 +253,8 @@ function renderList() {
     const copy = element("span", "card-copy");
     copy.append(element("strong", "", card.title));
     const firstKeyword = card.keywords.split("\n").find((line) => line.trim());
-    if (card.source) copy.append(element("small", "", sourceLabel(card.source)));
-    else if (firstKeyword) copy.append(element("small", "", firstKeyword));
+    if (firstKeyword) copy.append(element("small", "", firstKeyword));
+    else if (card.source) copy.append(element("small", "", sourceLabel(card.source)));
     open.append(element("span", "number", numberLabel(index)), copy);
     open.addEventListener("click", () => openEditor(index, open));
     const rank = element("div", "card-rank");
@@ -272,7 +272,7 @@ function openEditor(index, trigger, source = null) {
   byId("editor-title").textContent = card ? "카드 수정" : "카드 등록";
   byId("delete-card").hidden = !card;
   byId("confirm-delete").hidden = true;
-  titleInput.value = card?.title ?? editingSource?.title.slice(0, 45) ?? "";
+  titleInput.value = card?.title ?? "";
   titleInput.setCustomValidity("");
   keywordsInput.value = card?.keywords ?? "";
   const sourcePreview = byId("editor-source");
@@ -352,11 +352,6 @@ function renderCue() {
   byId("cue-number").textContent = numberLabel(currentIndex);
   byId("cue-title").textContent = card.title;
   byId("cue-keywords").textContent = card.keywords;
-  byId("cue-slide").hidden = !card.source;
-  byId("cue-slide").textContent = card.source ? `PPT · 슬라이드 ${card.source.number}` : "";
-  byId("cue-source").hidden = !card.source;
-  byId("cue-source").open = false;
-  byId("cue-source-text").textContent = card.source ? sourceText(card.source) : "";
   byId("position").textContent = `${currentIndex + 1} / ${cards.length}`;
   byId("progress").max = cards.length;
   byId("progress").value = currentIndex + 1;
