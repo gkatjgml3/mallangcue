@@ -281,7 +281,19 @@ function openEditor(index, trigger, source = null) {
   byId("editor-source-name").textContent = editingSource ? sourceLabel(editingSource) : "";
   byId("editor-source-text").textContent = editingSource ? sourceText(editingSource) : "";
   editor.showModal();
+  syncEditorViewport();
 }
+
+function syncEditorViewport() {
+  if (!editor.open || !window.visualViewport) return;
+  const { height, offsetTop } = window.visualViewport;
+  const keyboardOffset = Math.max(0, document.documentElement.clientHeight - height - offsetTop);
+  editor.style.setProperty("--keyboard-offset", `${keyboardOffset}px`);
+  editor.style.setProperty("--editor-viewport", `${height}px`);
+}
+
+window.visualViewport?.addEventListener("resize", syncEditorViewport);
+window.visualViewport?.addEventListener("scroll", syncEditorViewport);
 
 byId("add-card").addEventListener("click", (event) => openEditor(null, event.currentTarget));
 byId("add-slide-card").addEventListener("click", (event) => {

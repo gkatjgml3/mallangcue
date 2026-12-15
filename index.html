@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#f7faf2">
     <meta name="description" content="발표할 내용을 키워드 카드로 준비하고 한 장씩 보며 발표하는 말랑큐.">
     <title>말랑큐</title>
@@ -138,22 +138,24 @@
           <h2 id="editor-title">카드 등록</h2>
           <button id="close-editor" class="button icon" type="button" aria-label="닫기">×</button>
         </header>
-        <details id="editor-source" class="source-details" hidden>
-          <summary id="editor-source-name"></summary>
-          <p id="editor-source-text" class="source-copy"></p>
-        </details>
-        <label for="title-input">카드 제목</label>
-        <input id="title-input" name="title" required maxlength="45" placeholder="예: 문제 상황" autofocus>
-        <label for="keywords-input">발표 키워드</label>
-        <textarea id="keywords-input" name="keywords" rows="4" maxlength="400" placeholder="키워드는 한 줄에 하나씩 적어 보세요."></textarea>
+        <div class="editor-body">
+          <details id="editor-source" class="source-details" hidden>
+            <summary id="editor-source-name"></summary>
+            <p id="editor-source-text" class="source-copy"></p>
+          </details>
+          <label for="title-input">카드 제목</label>
+          <input id="title-input" name="title" required maxlength="45" placeholder="예: 문제 상황">
+          <label for="keywords-input">발표 키워드</label>
+          <textarea id="keywords-input" name="keywords" rows="4" maxlength="400" placeholder="키워드는 한 줄에 하나씩 적어 보세요."></textarea>
+          <div id="confirm-delete" class="delete-confirm" hidden>
+            <p>이 카드를 삭제할까요?</p>
+            <button id="cancel-delete" class="button outline" type="button">취소</button>
+            <button id="accept-delete" class="button danger" type="button">삭제하기</button>
+          </div>
+        </div>
         <div class="editor-actions">
           <button id="delete-card" class="button danger" type="button" hidden>삭제</button>
-          <button class="button primary" type="submit">저장</button>
-        </div>
-        <div id="confirm-delete" class="delete-confirm" hidden>
-          <p>이 카드를 삭제할까요?</p>
-          <button id="cancel-delete" class="button outline" type="button">취소</button>
-          <button id="accept-delete" class="button danger" type="button">삭제하기</button>
+          <button class="button primary editor-save" type="submit">큐카드 저장</button>
         </div>
       </form>
     </dialog>
